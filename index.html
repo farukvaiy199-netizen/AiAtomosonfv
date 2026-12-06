@@ -4234,5 +4234,46 @@ try{ const _em = localStorage.getItem('sb_email'); const _el = document.getEleme
 <script>
 if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').then(function(){ setTimeout(autoPushSync, 3000); }).catch(function(){}); }
 </script>
+<script>
+/* ===== টেস্ট ডেটা পরিষ্কার (সেটিংস পাতার নিচে) ===== */
+(function(){
+  function mount(){
+    var st = document.getElementById('settings'); if(!st || document.getElementById('rstCard')) return;
+    var d = document.createElement('div'); d.className = 'card'; d.id = 'rstCard'; d.style.cssText = 'padding:16px; margin-top:14px; border:1px solid rgba(217,83,79,.45);';
+    d.innerHTML = '<div style="font-weight:800; font-size:14px; margin-bottom:4px;">🧹 টেস্ট অর্ডার মুছুন</div>'
+      + '<div class="hint" style="margin-bottom:10px;">AI অটোমেশনের সব অর্ডার মুছবে। কাস্টমার, মেসেজ, পণ্য, স্টক, সেটিংস ও পোস্ট — কিছুতেই হাত পড়বে না। <b>মুছলে ফেরত আসে না</b> — আগে ব্যাকআপ নিন।</div>'
+      + '<div id="rstInfo" class="hint" style="margin-bottom:10px;"></div>'
+      + '<button class="btn" id="rstB1" style="width:100%; margin-bottom:8px;">১) কী কী মুছবে দেখুন</button>'
+      + '<button class="btn" id="rstB2" style="width:100%; margin-bottom:8px; display:none;">২) ব্যাকআপ ফাইল নামান</button>'
+      + '<button class="btn" id="rstB3" style="width:100%; display:none; background:#c0392b; color:#fff;">৩) সব অর্ডার মুছুন</button>';
+    st.appendChild(d);
+    document.getElementById('rstB1').onclick = async function(){
+      try{
+        var j = await apiFetch('/api/admin/reset-test');
+        var t = Object.keys(j.counts).map(function(k){ return (j.labels[k]||k) + ': ' + j.counts[k]; }).join(' · ');
+        document.getElementById('rstInfo').textContent = 'মুছবে → ' + t;
+        document.getElementById('rstB2').style.display = 'block'; document.getElementById('rstB3').style.display = 'block';
+      }catch(e){ toast(e.message || 'দেখা যায়নি'); }
+    };
+    document.getElementById('rstB2').onclick = async function(){
+      try{
+        if(!isLoggedIn()){ toast('লগইন করুন'); return; } var r = await fetch(API_BASE + '/api/admin/reset-test/backup', { headers:{ 'Authorization':'Bearer ' + AUTH_TOKEN } }); if(!r.ok) throw new Error('ব্যাকআপ হয়নি'); var b = await r.blob();
+        var a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = 'smartbiz-backup-' + new Date().toISOString().slice(0,10) + '.json'; document.body.appendChild(a); a.click(); a.remove();
+        toast('ব্যাকআপ নামানো হয়েছে ✓');
+      }catch(e){ toast(e.message || 'ব্যাকআপ হয়নি'); }
+    };
+    document.getElementById('rstB3').onclick = async function(){
+      var w = prompt('সব অর্ডার চিরতরে মুছবে। নিশ্চিত হলে নিচে লিখুন: মুছে ফেলুন');
+      if(w !== 'মুছে ফেলুন'){ toast('বাতিল করা হয়েছে'); return; }
+      try{
+        await apiFetch('/api/admin/reset-test', { method:'POST', body: JSON.stringify({ confirm: w }) });
+        document.getElementById('rstInfo').textContent = '✅ মোছা হয়েছে — অ্যাপ নতুন করে লোড হচ্ছে…';
+        setTimeout(function(){ location.reload(); }, 1200);
+      }catch(e){ toast(e.message || 'মোছা যায়নি'); }
+    };
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', mount); else mount();
+})();
+</script>
 </body>
 </html>
