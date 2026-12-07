@@ -4249,7 +4249,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').then
     st.appendChild(d);
     document.getElementById('rstB1').onclick = async function(){
       try{
-        var j = await apiFetch('/admin/reset-test');
+        var j, lastE0; for(var t0=0;t0<4 && !j;t0++){ try{ j = await apiFetch('/admin/reset-test'); }catch(e){ lastE0=e; document.getElementById('rstInfo').textContent='সার্ভার জাগছে… আবার চেষ্টা '+(t0+1)+'/4'; await new Promise(function(r){ setTimeout(r, 4000); }); } } if(!j) throw lastE0;
         var t = Object.keys(j.counts).map(function(k){ return (j.labels[k]||k) + ': ' + j.counts[k]; }).join(' · ');
         document.getElementById('rstInfo').textContent = 'মুছবে → ' + t;
         document.getElementById('rstB2').style.display = 'block'; document.getElementById('rstB3').style.display = 'block';
@@ -4266,7 +4266,7 @@ if('serviceWorker' in navigator){ navigator.serviceWorker.register('sw.js').then
       var w = prompt('সব অর্ডার চিরতরে মুছবে। নিশ্চিত হলে নিচে লিখুন: মুছে ফেলুন');
       if(w !== 'মুছে ফেলুন'){ toast('বাতিল করা হয়েছে'); return; }
       try{
-        await apiFetch('/admin/reset-test', { method:'POST', body: JSON.stringify({ confirm: w }) });
+        var done=false, lastE; for(var t=0;t<4 && !done;t++){ try{ await apiFetch('/admin/reset-test', { method:'POST', body: JSON.stringify({ confirm: w }) }); done=true; }catch(e){ lastE=e; document.getElementById('rstInfo').textContent='সার্ভার জাগছে… আবার চেষ্টা '+(t+1)+'/4'; await new Promise(function(r){ setTimeout(r, 4000); }); } } if(!done) throw lastE;
         document.getElementById('rstInfo').textContent = '✅ মোছা হয়েছে — অ্যাপ নতুন করে লোড হচ্ছে…';
         setTimeout(function(){ location.reload(); }, 1200);
       }catch(e){ toast(e.message || 'মোছা যায়নি'); }
