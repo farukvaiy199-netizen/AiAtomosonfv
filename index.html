@@ -859,6 +859,19 @@
         <div class="hint">উদাহরণ: "ক্যুমিন ফ্লাওয়ার হানি আবার স্টকে এসেছে" · "ডেলিভারি কতদিন লাগে জানতে চাইলে বলবে ঢাকায় ২ দিন, বাইরে ৪ দিন"।<br>📷 ছবি দিতে ক্যামেরা বাটনে চেপে ছবি বেছে নিন, তারপর লিখুন "এটা মধুর ছবি" — কাস্টমার ছবি চাইলে AI এটাই পাঠাবে।<br>⚠️ অর্ডার নেওয়ার সময় সিস্টেম Google Sheet-এর <b>Stock</b> কলামও দেখে, তাই প্রোডাক্ট আবার তুললে শিটেও Stock বাড়িয়ে দেবেন।</div>
       </div>
 
+      <div class="section-head"><h2>⚡ রেডিমেড উত্তর (AI টোকেন বাঁচান)</h2></div>
+      <div class="card conn-card" id="faqCard">
+        <div class="hint" style="margin-top:0;">কাস্টমার এই কিওয়ার্ডগুলোর কোনোটা লিখলে AI-কে না ডেকে সরাসরি আপনার লেখা উত্তর যাবে। Facebook, WhatsApp, Instagram, Telegram, সব জায়গায় একই। কিওয়ার্ড কমা দিয়ে আলাদা করুন।</div>
+        <div id="faqStat" class="hint" style="font-weight:700; color:var(--teal);"></div>
+        <div id="faqList"></div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+          <button class="connect-btn off" onclick="faqAdd()">+ নতুন উত্তর</button>
+          <button class="connect-btn off" onclick="faqSamples()" style="background:var(--glass); color:var(--ink); border:1px solid var(--glass-brd);">নমুনা যোগ করুন</button>
+          <button class="connect-btn" onclick="faqSave()" style="margin-left:auto;">💾 সেভ করুন</button>
+        </div>
+        <div class="hint">টিপস: কিওয়ার্ড ছোট ও নির্দিষ্ট রাখুন, যেমন "ডেলিভারি চার্জ, ডেলিভারি খরচ, delivery charge"। এক মেসেজে একাধিক বিষয় থাকলে, বা ফোন নম্বর থাকলে, AI নিজে উত্তর দেবে।</div>
+      </div>
+
       <div class="section-head"><h2>সক্রিয় নির্দেশনা</h2></div>
       <div id="aiRulesList"></div>
 
@@ -1550,6 +1563,51 @@ async function saveAiLimit(provider){
   }catch(e){ toast(e.message); }
 }
 
+/* ---- রেডিমেড উত্তর (FAQ) ---- */
+let faqItems = [];
+function faqRender(){
+  const wrap = document.getElementById('faqList'); if(!wrap) return;
+  wrap.innerHTML = faqItems.length ? faqItems.map((f, i) => `
+    <div class="card row-card" style="display:block; margin-top:8px;">
+      <div style="display:flex; align-items:center; gap:8px; margin-bottom:6px;">
+        <label style="display:flex; align-items:center; gap:6px; font-size:13px;"><input type="checkbox" ${f.on !== false ? 'checked' : ''} onchange="faqItems[${i}].on=this.checked"> চালু</label>
+        <button class="connect-btn off" style="margin-left:auto; background:var(--coral-soft); color:var(--coral);" onclick="faqDel(${i})">মুছুন</button>
+      </div>
+      <input type="text" class="token-input" placeholder="কিওয়ার্ড (কমা দিয়ে): ডেলিভারি চার্জ, ডেলিভারি খরচ" value="${escHtml(f.keys || '')}" oninput="faqItems[${i}].keys=this.value" style="width:100%; margin-bottom:6px;">
+      <textarea class="token-input" rows="3" placeholder="উত্তর লিখুন" oninput="faqItems[${i}].answer=this.value" style="width:100%; resize:vertical;">${escHtml(f.answer || '')}</textarea>
+    </div>`).join('') : '<div class="empty">এখনো কোনো রেডিমেড উত্তর নেই</div>';
+}
+function faqAdd(){ faqItems.push({ id:'f' + Date.now().toString(36), keys:'', answer:'', on:true }); faqRender(); }
+function faqDel(i){ if(!confirm('এই উত্তরটা মুছবেন?')) return; faqItems.splice(i, 1); faqRender(); }
+function faqSamples(){
+  const S = [
+    { keys:'ডেলিভারি চার্জ, ডেলিভারি খরচ, ডেলিভারি চার্জ কত, কুরিয়ার চার্জ, delivery charge', answer:'ডেলিভারি চার্জ: ঢাকার ভিতরে ৬০৳, ঢাকার বাইরে ১৫০৳। (আপনার আসল চার্জ দিয়ে বদলে নিন)' },
+    { keys:'ডেলিভারি কতদিন, কয়দিন লাগে, কতদিনে পাব, কবে পাব', answer:'ঢাকায় ১-২ দিন, ঢাকার বাইরে ৩-৫ দিনের মধ্যে পৌঁছে যায়। 🚚' },
+    { keys:'পেমেন্ট কিভাবে, পেমেন্ট কীভাবে, কিভাবে টাকা, ক্যাশ অন ডেলিভারি, বিকাশ নাম্বার', answer:'ক্যাশ অন ডেলিভারিতে পণ্য হাতে পেয়ে টাকা দিতে পারবেন। চাইলে বিকাশ/নগদেও আগে দিতে পারেন।' },
+    { keys:'ফেরত, রিটার্ন, return, পছন্দ না হলে', answer:'পণ্যে সমস্যা থাকলে ডেলিভারির সময়ই জানান, আমরা সমাধান করব। 🙏' },
+    { keys:'ঠিকানা কোথায়, দোকান কোথায়, অফিস কোথায়, কোথায় আপনারা', answer:'আমরা অনলাইন শপ। ঘড়িলাল, চরমুখা, দক্ষিণ বেদকাশী, কয়রা, খুলনা। ☎ ০১৭৯২৮৭২২০৯' }
+  ].map((x, i) => Object.assign({ id:'s' + Date.now().toString(36) + i, on:true }, x));
+  faqItems = faqItems.concat(S); faqRender(); toast('নমুনা যোগ হয়েছে — নিজের তথ্য বসিয়ে সেভ করুন');
+}
+async function loadFaq(){
+  const stat = document.getElementById('faqStat'); if(!stat) return;
+  if(!apiConnected() || !isLoggedIn()){ faqRender(); return; }
+  try{
+    const d = await apiFetch('/faq');
+    faqItems = Array.isArray(d.items) ? d.items : [];
+    stat.textContent = d.saved ? '✓ এ পর্যন্ত ' + d.saved + ' বার AI ছাড়া উত্তর দিয়ে টোকেন বাঁচানো হয়েছে' : '';
+  }catch(e){ stat.textContent = ''; }
+  faqRender();
+}
+async function faqSave(){
+  const items = faqItems.filter(f => (f.keys || '').trim() && (f.answer || '').trim());
+  try{
+    await apiFetch('/faq', { method:'PUT', body: JSON.stringify({ items }) });
+    toast('রেডিমেড উত্তর সেভ হয়েছে ✓ (' + items.length + 'টি)');
+    loadFaq();
+  }catch(e){ toast(e.message || 'সেভ করা যায়নি'); }
+}
+
 /* ---- নির্দেশনা ---- */
 async function loadAiRules(){
   const wrap = document.getElementById('aiRulesList');
@@ -1992,7 +2050,7 @@ function showTab(tab){
   document.getElementById(tab).classList.add('active');
   document.querySelectorAll('.navbtn').forEach(b=>b.classList.toggle('active', b.dataset.tab===tab || (b.dataset.tab==='more' && MORE_TABS.includes(tab))));
   window.scrollTo({top:0, behavior:'instant'});
-  if(tab==='aitrain'){ loadAiUsage(); loadAiRules(); loadAiImages(); }
+  if(tab==='aitrain'){ loadAiUsage(); loadAiRules(); loadAiImages(); loadFaq(); }
   if(tab==='posts'){ loadPosts(); }
 }
 function openMore(){ document.getElementById('moreOverlay').classList.remove('hidden'); }
