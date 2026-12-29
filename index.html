@@ -2723,7 +2723,7 @@ function buildShopPanel(){
 
 
 /* ================= মালিকের সহকারী (অ্যাপ-চ্যাট, WhatsApp/Messenger লিংক, কমেন্ট অটো-রিপ্লাই) ================= */
-let asstCfg = { waNumber:'', pinSet:false, linkedCount:0, commentAuto:'off' };
+let asstCfg = { waNumber:'', pinSet:false, linkedCount:0, commentAuto:'off', commentHideAuto:'on' };
 let asstImage = '';
 function asstEsc(t){ return String(t == null ? '' : t).replace(/[&<>"]/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[ch])); }
 
@@ -2843,6 +2843,8 @@ function buildAssistantPanel(){
 
     + '<div class="card conn-card"><label class="shop-row" style="margin:0 0 6px;"><span class="ic" style="background:#ffe9ee">💬</span><span class="tx"><b>কমেন্টে অটো-রিপ্লাই (Facebook ও Instagram)</b><small>দাম জানতে চাইলে পাবলিকে ছোট উত্তর + ইনবক্সে বিস্তারিত। অভিযোগ হলে আপনাকে জানাবে।</small></span><input type="checkbox" id="asstComment"></label>'
     + '<div class="hint">⚠️ ডিফল্টে বন্ধ। চালুর আগে পোস্টে একটা টেস্ট কমেন্ট করে দেখে নিন।</div>'
+    + '<label class="shop-row" style="margin:10px 0 6px;"><span class="ic" style="background:#fdeaea">🙈</span><span class="tx"><b>খারাপ কমেন্ট অটো-হাইড</b><small>“ভুয়া”, “নেবেন না”, “প্রতারক” জাতীয় বা AI-এর চোখে খারাপ/স্প্যাম কমেন্ট নিজে নিজে হাইড হবে</small></span><input type="checkbox" id="asstCommentHide" checked></label>'
+    + '<div style="font-weight:700;font-size:13px;margin:8px 0 4px;">🙈 হাইড করা কমেন্ট</div><div id="asstHiddenLog" style="font-size:12px;line-height:1.7;color:var(--ink-dim);">লোড হচ্ছে...</div>'
     + '<button class="btn btn-ghost" style="margin-top:8px;" onclick="asstDiagnose()">🔍 কমেন্ট সিস্টেম পরীক্ষা করুন</button><div id="asstDiag" style="margin-top:8px;font-size:12px;line-height:1.7;"></div>'
     + '<div id="asstCmtLog" style="margin-top:8px;font-size:11.5px;line-height:1.6;color:var(--ink-dim);"></div></div>'
     + '<div class="shop-btns"><button class="btn btn-primary" onclick="asstSave()">সংরক্ষণ করুন</button></div>'
@@ -2856,10 +2858,16 @@ async function asstLoad(){
     const g = id => document.getElementById(id);
     if(g('asstWa')) g('asstWa').value = asstCfg.waNumber || '';
     if(g('asstComment')) g('asstComment').checked = asstCfg.commentAuto === 'on';
+    if(g('asstCommentHide')) g('asstCommentHide').checked = asstCfg.commentHideAuto !== 'off';
     try{
       const rc = await apiFetch('/comments/recent');
       const el = g('asstCmtLog');
-      if(el) el.innerHTML = rc.length ? '<b>সর্বশেষ কমেন্ট:</b><br>' + rc.slice(0,6).map(c => (c.platform==='facebook'?'FB':'IG') + ' · ' + asstEsc(c.intent||'-') + ' · পাবলিক:' + (c.pub||'—') + ' ইনবক্স:' + (c.priv||'—') + (c.note ? ' ⚠️ ' + asstEsc(c.note) : '')).join('<br>') : 'এখনো কোনো কমেন্টে সাড়া দেওয়া হয়নি';
+      if(el) el.innerHTML = rc.length ? '<b>সর্বশেষ কমেন্ট:</b><br>' + rc.slice(0,6).map(c => (c.platform==='facebook'?'FB':'IG') + ' · ' + asstEsc(c.intent||'-') + ' · পাবলিক:' + (c.pub||'—') + ' ইনবক্স:' + (c.priv||'—') + (c.hidden ? ' হাইড:' + c.hidden : '') + (c.note ? ' ⚠️ ' + asstEsc(c.note) : '')).join('<br>') : 'এখনো কোনো কমেন্টে সাড়া দেওয়া হয়নি';
+      const hel = g('asstHiddenLog');
+      if(hel){
+        const hid = rc.filter(c => c.hidden);
+        hel.innerHTML = hid.length ? hid.map(c => '<div style="background:#fff7f7;border:1px solid rgba(220,80,80,.18);border-radius:10px;padding:7px 9px;margin-bottom:6px;color:var(--ink);"><b>' + (c.platform==='facebook'?'Facebook':'Instagram') + '</b> · ' + asstEsc(c.fromName||'অজানা') + (c.at ? ' · ' + new Date(c.at).toLocaleString('bn-BD') : '') + '<br>“' + asstEsc(c.text||'') + '”<br><small>' + (c.hidden==='ok' ? '✅ হাইড হয়েছে' : '⚠️ হাইড হয়নি') + (c.reason ? ' · ' + asstEsc(c.reason) : '') + (c.note ? ' · ' + asstEsc(c.note) : '') + '</small></div>').join('') : 'এখনো কোনো কমেন্ট হাইড হয়নি। খারাপ কমেন্ট এলে এখানে দেখতে পাবেন।';
+      }
     }catch(e){}
     try{ refreshSettingsMenu(); }catch(e){}
     if(g('asstHint')) g('asstHint').textContent = asstCfg.pinSet ? ('✅ PIN সেট আছে · বাঁধা অ্যাকাউন্ট: ' + asstCfg.linkedCount + 'টি') : 'এখনো PIN সেট করা হয়নি';
@@ -2949,7 +2957,7 @@ async function tkDisconnect(){
 async function asstSave(){
   const g = id => document.getElementById(id);
   try{
-    const body = { waNumber: g('asstWa').value.trim(), commentAuto: g('asstComment').checked ? 'on' : 'off' };
+    const body = { waNumber: g('asstWa').value.trim(), commentAuto: g('asstComment').checked ? 'on' : 'off', commentHideAuto: g('asstCommentHide') && g('asstCommentHide').checked ? 'on' : 'off' };
     const pin = g('asstPin').value;
     if(pin) body.pin = pin;
     const j = await apiFetch('/assistant/owner', { method:'POST', body: JSON.stringify(body) });
