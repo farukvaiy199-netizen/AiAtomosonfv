@@ -2866,7 +2866,7 @@ async function asstLoad(){
       const hel = g('asstHiddenLog');
       if(hel){
         const hid = rc.filter(c => c.hidden);
-        hel.innerHTML = hid.length ? hid.map(c => '<div style="background:#fff7f7;border:1px solid rgba(220,80,80,.18);border-radius:10px;padding:7px 9px;margin-bottom:6px;color:var(--ink);"><b>' + (c.platform==='facebook'?'Facebook':'Instagram') + '</b> · ' + asstEsc(c.fromName||'অজানা') + (c.at ? ' · ' + new Date(c.at).toLocaleString('bn-BD') : '') + '<br>“' + asstEsc(c.text||'') + '”<br><small>' + (c.hidden==='ok' ? '✅ হাইড হয়েছে' : '⚠️ হাইড হয়নি') + (c.reason ? ' · ' + asstEsc(c.reason) : '') + (c.note ? ' · ' + asstEsc(c.note) : '') + '</small></div>').join('') : 'এখনো কোনো কমেন্ট হাইড হয়নি। খারাপ কমেন্ট এলে এখানে দেখতে পাবেন।';
+        hel.innerHTML = hid.length ? hid.map(c => '<div style="background:#fff7f7;border:1px solid rgba(220,80,80,.18);border-radius:10px;padding:7px 9px;margin-bottom:6px;color:var(--ink);"><b>' + (c.platform==='facebook'?'Facebook':'Instagram') + '</b> · ' + asstEsc(c.fromName||'অজানা') + (c.at ? ' · ' + new Date(c.at).toLocaleString('bn-BD') : '') + '<br>“' + asstEsc(c.text||'') + '”<br><small>' + (c.hidden==='ok' || c.hidden==='already' ? '✅ হাইড হয়েছে' : (c.hidden==='unhidden' ? '👁 আবার দেখানো হয়েছে' : '⚠️ হাইড হয়নি')) + (c.reason ? ' · ' + asstEsc(c.reason) : '') + (c.note ? ' · ' + asstEsc(c.note) : '') + '</small>' + ((c.hidden==='ok' || c.hidden==='already') ? '<br><button class="btn btn-ghost" style="margin-top:6px;padding:4px 12px;width:auto;" onclick="asstUnhide(\'' + asstEsc(c.id) + '\', this)">👁 আবার দেখান</button>' : '') + '</div>').join('') : 'এখনো কোনো কমেন্ট হাইড হয়নি। খারাপ কমেন্ট এলে এখানে দেখতে পাবেন।';
       }
     }catch(e){}
     try{ refreshSettingsMenu(); }catch(e){}
@@ -2964,6 +2964,12 @@ async function asstSave(){
     g('asstPin').value = '';
     asstCfg = j; toast(j.subNote ? j.subNote : 'সংরক্ষণ হয়েছে ✓'); asstLoad(); refreshSettingsMenu();
   }catch(e){ if(e && e.message) toast(e.message); }
+}
+
+async function asstUnhide(id, btn){
+  if(btn){ btn.disabled = true; btn.textContent = 'দেখানো হচ্ছে...'; }
+  try{ await apiFetch('/comments/unhide', { method:'POST', body: JSON.stringify({ id }) }); toast('কমেন্ট আবার দেখানো হয়েছে 👁'); asstLoad(); }
+  catch(e){ toast((e && e.message) || 'দেখানো যায়নি'); if(btn){ btn.disabled = false; btn.textContent = '👁 আবার দেখান'; } }
 }
 
 async function asstDiagnose(){
